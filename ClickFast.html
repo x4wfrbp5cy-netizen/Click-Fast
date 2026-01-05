@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reflex Challenge — Mini-jeu</title>
+  <style>
+    :root{
+      /* Palette 70s rouge/orangé */
+      --bg1:#2a0707;
+      --bg2:#120404;
+      --cream:#fff1d6;
+      --ink:#1b0b0b;
+      --orange:#ff7a18;
+      --red:#e6322a;
+      --peach:#ffd2a1;
+      --shadow: 0 18px 40px rgba(0,0,0,.25);
+      --radius: 22px;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(1100px 600px at 20% 10%, rgba(255,122,24,.22), transparent 60%),
+        radial-gradient(900px 520px at 80% 20%, rgba(230,50,42,.18), transparent 55%),
+        linear-gradient(135deg, var(--bg1), var(--bg2) 55%, #120404);
+      min-height:100vh;
+      padding:26px;
+      color:var(--cream);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .wrap{ width:min(1100px, 100%); display:grid; gap:16px; grid-template-columns: 1.2fr .8fr; }
+    @media (max-width: 900px){ .wrap{ grid-template-columns: 1fr; } }
+
+    .panel{
+      background: rgba(255,241,214,.92);
+      color: var(--ink);
+      border: 2px solid rgba(255,241,214,.55);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:18px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    /* décor 70s */
+    .panel::before, .panel::after{
+      content:"";
+      position:absolute;
+      width:260px; height:260px;
+      border-radius: 60% 40% 55% 45% / 45% 55% 45% 55%;
+      opacity:.55;
+      pointer-events:none;
+    }
+    .panel::before{
+      background: radial-gradient(circle at 30% 30%, var(--orange), rgba(255,122,24,.15));
+      top:-120px; left:-90px;
+      transform: rotate(12deg);
+    }
+    .panel::after{
+      background: radial-gradient(circle at 60% 40%, var(--red), rgba(230,50,42,.12));
+      top:-120px; right:-90px;
+      transform: rotate(-10deg);
+    }
+
+    header{
+      position:relative;
+      z-index:1;
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:14px;
+      flex-wrap:wrap;
+    }
+
+    h1{
+      margin:0;
+      font-size:22px;
+      letter-spacing:.8px;
+      text-transform:uppercase;
+    }
+    .sub{
+      margin:6px 0 0;
+      opacity:.85;
+      font-weight:700;
+    }
+
+    .stats{
+      position:relative;
+      z-index:1;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
+
+    .pill{
+      background: rgba(255,255,255,.62);
+      border: 2px solid rgba(27,11,11,.10);
+      border-radius: 999px;
+      padding:8px 12px;
+      font-weight:900;
+      letter-spacing:.3px;
+      display:flex;
+      gap:8px;
+      align-items:baseline;
+      white-space:nowrap;
+    }
+    .pill span{ opacity:.75; font-weight:800; }
+
+    .controls{
+      position:relative;
+      z-index:1;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:14px;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .btn{
+      border:0;
+      cursor:pointer;
+      border-radius: 999px;
+      padding:10px 14px;
+      font-weight:950;
+      letter-spacing:.7px;
+      text-transform:uppercase;
+      background: linear-gradient(90deg, var(--red), var(--orange));
+      color: var(--cream);
+      box-shadow: 0 12px 26px rgba(255,122,24,.16);
+      transition: transform .12s ease;
+    }
+    .btn:active{ transform: translateY(1px); }
+    .btn.secondary{
+      background: rgba(27,11,11,.08);
+      color: var(--ink);
+      box-shadow:none;
+      border:2px solid rgba(27,11,11,.12);
+    }
+    .btn:disabled{
+      opacity:.55;
+      cursor:not-allowed;
+    }
+
+    .select{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      font-weight:900;
+    }
+    select{
+      appearance:none;
+      border-radius: 999px;
+      border:2px solid rgba(27,11,11,.12);
+      background: rgba(255,255,255,.70);
+      padding:10px 14px;
+      font-weight:900;
+      letter-spacing:.3px;
+      cursor:pointer;
+      outline:none;
+    }
+
+    /* Aire de jeu */
+    .arena{
+      position:relative;
+      z-index:1;
+      margin-top:14px;
+      height: 520px;
+      border-radius: calc(var(--radius) + 4px);
+      border: 2px solid rgba(27,11,11,.12);
+      background:
+        radial-gradient(280px 220px at 25% 30%, rgba(255,122,24,.20), transparent 60%),
+        radial-gradient(240px 220px at 75% 40%, rgba(230,50,42,.18), transparent 55%),
+        repeating-linear-gradient(45deg, rgba(255,241,214,.55) 0 10px, rgba(255,241,214,.18) 10px 20px);
+      overflow:hidden;
+      user-select:none;
+    }
+    @media (max-width: 900px){ .arena{ height: 460px; } }
+
+    .hint{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding:18px;
+      font-weight:900;
+      letter-spacing:.4px;
+      opacity:.85;
+    }
+
+    /* La cible */
+    .target{
+      position:absolute;
+      display:none;
+      border-radius: 999px;
+      border: 3px solid rgba(27,11,11,.18);
+      background: radial-gradient(circle at 35% 30%, rgba(255,241,214,.95), rgba(255,210,161,.75));
+      box-shadow: 0 16px 30px rgba(0,0,0,.22);
+      cursor:pointer;
+      transform: translateZ(0);
+    }
+    .target::after{
+      content:"";
+      position:absolute;
+      inset:18%;
+      border-radius:999px;
+      background: radial-gradient(circle at 40% 35%, var(--orange), var(--red));
+      opacity:.92;
+    }
+
+    /* Panneau de droite */
+    .side h2{
+      position:relative;
+      z-index:1;
+      margin:0 0 10px;
+      text-transform:uppercase;
+      letter-spacing:.7px;
+      font-size:18px;
+    }
+
+    .card{
+      position:relative;
+      z-index:1;
+      background: rgba(255,255,255,.62);
+      border: 2px solid rgba(27,11,11,.10);
+      border-radius: 18px;
+      padding:14px;
+      margin-top:10px;
+    }
+
+    .row{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      padding:8px 0;
+      border-bottom: 1px dashed rgba(27,11,11,.18);
+      font-weight:900;
+    }
+    .row:last-child{ border-bottom:0; }
+
+    .small{
+      position:relative;
+      z-index:1;
+      margin:10px 0 0;
+      opacity:.85;
+      font-weight:700;
+      line-height:1.45;
+    }
+
+    .toast{
+      position:fixed;
+      bottom:18px;
+      left:50%;
+      transform:translateX(-50%);
+      background: rgba(255,241,214,.95);
+      color: var(--ink);
+      border:2px solid rgba(27,11,11,.12);
+      border-radius: 999px;
+      padding:10px 14px;
+      box-shadow: var(--shadow);
+      font-weight:900;
+      letter-spacing:.3px;
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .toast.show{
+      opacity:1;
+      transform:translateX(-50%) translateY(-4px);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <!-- Jeu -->
+    <section class="panel">
+      <header>
+        <div>
+          <h1>Reflex Challenge</h1>
+          <p class="sub">Clique la cible le plus vite possible. Ton score monte, la difficulté aussi.</p>
+        </div>
+        <div class="stats">
+          <div class="pill"><span>Temps</span><strong id="time">30.0s</strong></div>
+          <div class="pill"><span>Score</span><strong id="score">0</strong></div>
+          <div class="pill"><span>Réaction</span><strong id="rt">—</strong></div>
+          <div class="pill"><span>Meilleur</span><strong id="best">0</strong></div>
+        </div>
+      </header>
+
+      <div class="controls">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn" id="start">Démarrer</button>
+          <button class="btn secondary" id="reset">Réinitialiser</button>
+        </div>
+
+        <div class="select">
+          <label for="mode">Mode</label>
+          <select id="mode">
+            <option value="easy">Facile</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Difficile</option>
+          </select>
+
+          <label for="duration">Durée</label>
+          <select id="duration">
+            <option value="20">20s</option>
+            <option value="30" selected>30s</option>
+            <option value="45">45s</option>
+            <option value="60">60s</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="arena" id="arena">
+        <div class="hint" id="hint">
+          Clique <strong style="margin:0 6px;">Démarrer</strong> puis vise la cible dès qu’elle apparaît.
+        </div>
+        <div class="target" id="target" aria-label="Cible cliquable"></div>
+      </div>
+    </section>
+
+    <!-- Stats / règles -->
+    <aside class="panel side">
+      <h2>Règles & Stats</h2>
+
+      <div class="card">
+        <div class="row"><span>Objectif</span><span>Cliquer rapidement</span></div>
+        <div class="row"><span>Score</span><span>+1 par cible</span></div>
+        <div class="row"><span>Raté</span><span>0 (pas de pénalité)</span></div>
+        <div class="row"><span>Difficulté</span><span>cible plus petite + plus rapide</span></div>
+      </div>
+
+      <p class="small">
+        Astuce : ne suis pas la cible, anticipe. En mode difficile, elle bouge vite et rétrécit.
+      </p>
+
+      <div class="card">
+        <div class="row"><span>Meilleur score</span><span id="best2">0</span></div>
+        <div class="row"><span>Meilleure réaction</span><span id="bestRt">—</span></div>
+      </div>
+
+      <p class="small">
+        Le meilleur score est sauvegardé dans ton navigateur (LocalStorage).
+      </p>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const arena = document.getElementById("arena");
+    const target = document.getElementById("target");
+    const hint = document.getElementById("hint");
+
+    const timeEl = document.getElementById("time");
+    const scoreEl = document.getElementById("score");
+    const rtEl = document.getElementById("rt");
+    const bestEl = document.getElementById("best");
+    const best2El = document.getElementById("best2");
+    const bestRtEl = document.getElementById("bestRt");
+
+    const startBtn = document.getElementById("start");
+    const resetBtn = document.getElementById("reset");
+    const modeSel = document.getElementById("mode");
+    const durationSel = document.getElementById("duration");
+    const toast = document.getElementById("toast");
+
+    // State
+    let running = false;
+    let score = 0;
+    let remainingMs = 30000;
+
+    let spawnTimeout = null;
+    let gameInterval = null;
+
+    let lastSpawnAt = 0;     // perf.now when target shown
+    let bestScore = Number(localStorage.getItem("reflex_best_score") || 0);
+    let bestRt = Number(localStorage.getItem("reflex_best_rt") || 0); // ms (0 if none)
+
+    function formatTime(ms){
+      return (ms / 1000).toFixed(1) + "s";
+    }
+
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove("show"), 1200);
+    }
+
+    function applyBestUI(){
+      bestEl.textContent = String(bestScore);
+      best2El.textContent = String(bestScore);
+      bestRtEl.textContent = bestRt ? `${Math.round(bestRt)}ms` : "—";
+    }
+    applyBestUI();
+
+    function resetUI(){
+      timeEl.textContent = formatTime(remainingMs);
+      scoreEl.textContent = String(score);
+      rtEl.textContent = "—";
+      hint.style.display = "flex";
+      target.style.display = "none";
+    }
+
+    function getSettings(){
+      const duration = Number(durationSel.value) * 1000;
+
+      // Base settings by difficulty
+      const mode = modeSel.value;
+
+      let minSize, maxSize, minDelay, maxDelay;
+      if(mode === "easy"){
+        minSize = 88; maxSize = 120;
+        minDelay = 550; maxDelay = 950;
+      } else if(mode === "hard"){
+        minSize = 46; maxSize = 78;
+        minDelay = 260; maxDelay = 520;
+      } else {
+        minSize = 62; maxSize = 96;
+        minDelay = 380; maxDelay = 760;
+      }
+
+      // Difficulty ramps slightly with score
+      return { duration, minSize, maxSize, minDelay, maxDelay, mode };
+    }
+
+    function rand(min, max){
+      return Math.random() * (max - min) + min;
+    }
+
+    function placeTarget(){
+      const { minSize, maxSize } = getSettings();
+      const size = Math.max(32, Math.round(rand(minSize, maxSize) - Math.min(28, score * 0.6)));
+
+      // Arena bounds
+      const rect = arena.getBoundingClientRect();
+      const pad = 10;
+
+      const maxX = rect.width - size - pad;
+      const maxY = rect.height - size - pad;
+
+      const x = Math.max(pad, rand(pad, maxX));
+      const y = Math.max(pad, rand(pad, maxY));
+
+      target.style.width = size + "px";
+      target.style.height = size + "px";
+      target.style.left = x + "px";
+      target.style.top = y + "px";
+    }
+
+    function scheduleNextSpawn(){
+      const { minDelay, maxDelay } = getSettings();
+      const delay = Math.max(120, Math.round(rand(minDelay, maxDelay) - Math.min(180, score * 2)));
+
+      clearTimeout(spawnTimeout);
+      spawnTimeout = setTimeout(() => {
+        if(!running) return;
+        placeTarget();
+        hint.style.display = "none";
+        target.style.display = "block";
+        lastSpawnAt = performance.now();
+      }, delay);
+    }
+
+    function startGame(){
+      if(running) return;
+
+      const { duration } = getSettings();
+      running = true;
+      score = 0;
+      remainingMs = duration;
+
+      startBtn.disabled = true;
+      modeSel.disabled = true;
+      durationSel.disabled = true;
+
+      resetUI();
+      timeEl.textContent = formatTime(remainingMs);
+
+      // Main timer
+      clearInterval(gameInterval);
+      gameInterval = setInterval(() => {
+        remainingMs -= 100;
+        if(remainingMs <= 0){
+          remainingMs = 0;
+          timeEl.textContent = formatTime(remainingMs);
+          endGame();
+          return;
+        }
+        timeEl.textContent = formatTime(remainingMs);
+      }, 100);
+
+      scheduleNextSpawn();
+      showToast("Go !");
+    }
+
+    function endGame(){
+      running = false;
+
+      clearTimeout(spawnTimeout);
+      clearInterval(gameInterval);
+
+      target.style.display = "none";
+      hint.style.display = "flex";
+      hint.innerHTML = `Fin de partie. Score : <strong style="margin-left:6px;">${score}</strong> — Clique “Démarrer” pour rejouer.`;
+
+      startBtn.disabled = false;
+      modeSel.disabled = false;
+      durationSel.disabled = false;
+
+      // Best score update
+      if(score > bestScore){
+        bestScore = score;
+        localStorage.setItem("reflex_best_score", String(bestScore));
+        showToast("Nouveau record !");
+      } else {
+        showToast("Terminé !");
+      }
+      applyBestUI();
+    }
+
+    function resetAll(){
+      running = false;
+      clearTimeout(spawnTimeout);
+      clearInterval(gameInterval);
+
+      score = 0;
+      remainingMs = Number(durationSel.value) * 1000;
+
+      startBtn.disabled = false;
+      modeSel.disabled = false;
+      durationSel.disabled = false;
+
+      hint.innerHTML = `Clique <strong style="margin:0 6px;">Démarrer</strong> puis vise la cible dès qu’elle apparaît.`;
+      resetUI();
+      showToast("Réinitialisé");
+    }
+
+    // Click target
+    target.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if(!running) return;
+
+      const now = performance.now();
+      const rt = Math.max(0, now - lastSpawnAt);
+
+      score += 1;
+      scoreEl.textContent = String(score);
+      rtEl.textContent = `${Math.round(rt)}ms`;
+
+      if(bestRt === 0 || rt < bestRt){
+        bestRt = rt;
+        localStorage.setItem("reflex_best_rt", String(bestRt));
+        applyBestUI();
+      }
+
+      // Hide and spawn next
+      target.style.display = "none";
+      scheduleNextSpawn();
+    });
+
+    // Optional: clicking in arena (miss) does nothing, but you can add penalty if you want
+    arena.addEventListener("click", () => {
+      if(!running) return;
+      // no penalty by design
+    });
+
+    startBtn.addEventListener("click", startGame);
+    resetBtn.addEventListener("click", resetAll);
+
+    // Init view
+    resetAll();
+  </script>
+</body>
+</html>
